@@ -1,0 +1,220 @@
+{
+  "info": {
+    "name": "Voyago API",
+    "description": "Demonstration requests for the Voyago tourism reservation API. Start the API, then run Login admin before the admin requests. Replace accommodationId and reservationId with values returned by the API.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:5000" },
+    { "key": "adminToken", "value": "" },
+    { "key": "customerToken", "value": "" },
+    { "key": "accommodationId", "value": "" },
+    { "key": "reservationId", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "Health",
+      "request": { "method": "GET", "url": "{{baseUrl}}/api/health" }
+    },
+    {
+      "name": "Login admin",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "const body = pm.response.json();",
+              "if (body?.data?.token) pm.collectionVariables.set('adminToken', body.data.token);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\n  \"email\": \"admin@voyago.com\",\n  \"password\": \"Admin1234!\"\n}" },
+        "url": "{{baseUrl}}/api/auth/login"
+      }
+    },
+    {
+      "name": "Login customer",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "const body = pm.response.json();",
+              "if (body?.data?.token) pm.collectionVariables.set('customerToken', body.data.token);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\n  \"email\": \"demo@voyago.com\",\n  \"password\": \"Demo1234!\"\n}" },
+        "url": "{{baseUrl}}/api/auth/login"
+      }
+    },
+    {
+      "name": "Search Marrakech under 800 MAD",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "const body = pm.response.json();",
+              "if (body?.data?.[0]?._id) pm.collectionVariables.set('accommodationId', body.data[0]._id);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/accommodations/search?city=Marrakech&maxPrice=800&guests=2&minRating=4&sort=price_asc"
+      }
+    },
+    {
+      "name": "Search with amenities and dates",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/accommodations/search?city=Essaouira&amenities=WiFi,Breakfast&checkIn=2027-07-01&checkOut=2027-07-04&guests=2"
+      }
+    },
+    {
+      "name": "Featured accommodations",
+      "request": { "method": "GET", "url": "{{baseUrl}}/api/accommodations/featured" }
+    },
+    {
+      "name": "Destinations",
+      "request": { "method": "GET", "url": "{{baseUrl}}/api/accommodations/destinations" }
+    },
+    {
+      "name": "Accommodation details",
+      "request": { "method": "GET", "url": "{{baseUrl}}/api/accommodations/{{accommodationId}}" }
+    },
+    {
+      "name": "Check availability",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/accommodations/{{accommodationId}}/availability?checkIn=2027-07-01&checkOut=2027-07-04&guests=2"
+      }
+    },
+    {
+      "name": "Create reservation",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "const body = pm.response.json();",
+              "if (body?.data?._id) pm.collectionVariables.set('reservationId', body.data._id);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{customerToken}}" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"accommodationId\": \"{{accommodationId}}\",\n  \"checkIn\": \"2027-07-01\",\n  \"checkOut\": \"2027-07-04\",\n  \"guests\": 2\n}"
+        },
+        "url": "{{baseUrl}}/api/reservations"
+      }
+    },
+    {
+      "name": "Reject overlapping reservation",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"accommodationId\": \"{{accommodationId}}\",\n  \"checkIn\": \"2027-07-02\",\n  \"checkOut\": \"2027-07-05\",\n  \"guests\": 2,\n  \"guestName\": \"Second Guest\",\n  \"guestEmail\": \"second@example.com\"\n}"
+        },
+        "url": "{{baseUrl}}/api/reservations"
+      }
+    },
+    {
+      "name": "My reservations",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{customerToken}}" }],
+        "url": "{{baseUrl}}/api/reservations/user/demo@voyago.com"
+      }
+    },
+    {
+      "name": "Cancel reservation",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{customerToken}}" }
+        ],
+        "body": { "mode": "raw", "raw": "{}" },
+        "url": "{{baseUrl}}/api/reservations/{{reservationId}}/cancel"
+      }
+    },
+    {
+      "name": "Reviews for accommodation",
+      "request": { "method": "GET", "url": "{{baseUrl}}/api/reviews/{{accommodationId}}" }
+    },
+    {
+      "name": "Create review",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{customerToken}}" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"accommodationId\": \"{{accommodationId}}\",\n  \"rating\": 5,\n  \"comment\": \"The courtyard was quiet and the host was precise about the neighbourhood.\"\n}"
+        },
+        "url": "{{baseUrl}}/api/reviews"
+      }
+    },
+    {
+      "name": "Statistics overview",
+      "request": { "method": "GET", "url": "{{baseUrl}}/api/statistics/overview" }
+    },
+    {
+      "name": "Statistics destinations",
+      "request": { "method": "GET", "url": "{{baseUrl}}/api/statistics/destinations" }
+    },
+    {
+      "name": "Statistics reservations",
+      "request": { "method": "GET", "url": "{{baseUrl}}/api/statistics/reservations" }
+    },
+    {
+      "name": "Admin list reservations",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+        "url": "{{baseUrl}}/api/reservations"
+      }
+    },
+    {
+      "name": "Customer cannot create accommodation",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{customerToken}}" }
+        ],
+        "body": { "mode": "raw", "raw": "{}" },
+        "url": "{{baseUrl}}/api/accommodations"
+      }
+    },
+    {
+      "name": "Invalid search price",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/accommodations/search?minPrice=-10"
+      }
+    }
+  ]
+}

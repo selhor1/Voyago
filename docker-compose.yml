@@ -1,0 +1,22 @@
+# Single-node replica set so reservation transactions work locally.
+# The member host is 127.0.0.1 because the API connects from the host machine
+# through the published port. Initiate it with: npm run init-db --prefix backend
+services:
+  mongodb:
+    image: mongo:7.0
+    container_name: voyago-mongodb
+    restart: unless-stopped
+    ports:
+      - "27017:27017"
+    command: ["mongod", "--replSet", "rs0", "--bind_ip_all"]
+    volumes:
+      - voyago_mongo_data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.runCommand({ ping: 1 }).ok"]
+      interval: 5s
+      timeout: 10s
+      retries: 20
+      start_period: 15s
+
+volumes:
+  voyago_mongo_data:
